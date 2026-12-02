@@ -182,6 +182,14 @@ export type ReolinkCommandGetWhiteLed = {
     };
 };
 
+export type ReolinkCommandGetMdState = {
+    cmd: 'GetMdState';
+    action: 0;
+    param: {
+        channel: number;
+    };
+};
+
 export type ReolinkCommandPtzCheck = {
     cmd: 'PtzCheck';
     action: 0;
@@ -369,6 +377,7 @@ export type ReolinkCommand =
     | ReolinkCommandSetIrLights
     | ReolinkCommandSetWhiteLed
     | ReolinkCommandGetWhiteLed
+    | ReolinkCommandGetMdState
     | ReolinkCommandSetPtzGuard
     | ReolinkCommandSetEmailV20
     | ReolinkCommandLogin
