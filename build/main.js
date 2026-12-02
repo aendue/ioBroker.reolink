@@ -136,6 +136,7 @@ class ReoLinkCamAdapter extends adapter_core_1.Adapter {
     refreshIntervalRecording = 10;
     refreshIntervalRecordingTimer = 0;
     apiConnected = false;
+    mdStateErrorLogged = false;
     reolinkApiClient = null;
     refreshStateTimeout = undefined;
     neolinkManager = null;
@@ -353,8 +354,17 @@ class ReoLinkCamAdapter extends adapter_core_1.Adapter {
     async getMdState() {
         if (this.reolinkApiClient) {
             try {
-                // cmd, channel, user, password
-                const MdInfoValues = await this.reolinkApiClient.get(this.genUrl('GetMdState', false, true));
+                const getMdStateCmd = [
+                    {
+                        cmd: 'GetMdState',
+                        action: 0,
+                        param: {
+                            channel: Number(this.config.cameraChannel),
+                        },
+                    },
+                ];
+                // some cameras (e.g. Video Doorbell WiFi) reject GET GetMdState with rspCode -3, POST works on all
+                const MdInfoValues = await this.reolinkApiClient.post(this.genUrl('GetMdState', false, false), getMdStateCmd);
                 this.log.debug(`camMdStateInfo ${JSON.stringify(MdInfoValues.status)}: ${JSON.stringify(MdInfoValues.data)}`);
                 if (MdInfoValues.status === 200) {
                     this.apiConnected = true;
@@ -363,6 +373,14 @@ class ReoLinkCamAdapter extends adapter_core_1.Adapter {
                         ack: true,
                     });
                     const MdValues = MdInfoValues.data[0];
+                    if (!MdValues || MdValues.code !== 0 || MdValues.value?.state === undefined) {
+                        if (!this.mdStateErrorLogged) {
+                            this.mdStateErrorLogged = true;
+                            this.log.warn(`get md state: unexpected answer ${JSON.stringify(MdInfoValues.data)}`);
+                        }
+                        return;
+                    }
+                    this.mdStateErrorLogged = false;
                     this.log.debug(`Motion Detection value: ${MdValues.value.state}`);
                     await this.setState('sensor.motion', {
                         val: !!MdValues.value.state,
@@ -399,6 +417,10 @@ class ReoLinkCamAdapter extends adapter_core_1.Adapter {
                         ack: true,
                     });
                     const AiValues = AiInfoValues.data[0];
+                    if (!AiValues?.value) {
+                        this.log.debug(`Error or not supported ${this.getAiState.name}`);
+                        return;
+                    }
                     try {
                         await this.setState('sensor.dog_cat.state', {
                             val: !!AiValues.value.dog_cat.alarm_state,

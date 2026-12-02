@@ -243,6 +243,7 @@ Reolink Video Doorbell PoE (D340P)
 -->
 ### **WORK IN PROGRESS**
 * (Gaspode69) Keep white LED states in sync during API refresh
+* (sadam6752-tech) Fix "Cannot read properties of undefined (reading 'state')" in motion polling: query GetMdState via POST and check the answer (#297)
 
 ### 1.4.3 (2026-10-27)
 * (@GermanBluefox) Doorbell support: ring detection via ONVIF events (`sensor.visitor.state`), quick reply and auto reply (enable via "Doorbell camera" in config; requires ONVIF enabled on the camera)
