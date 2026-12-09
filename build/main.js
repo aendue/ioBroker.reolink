@@ -148,6 +148,18 @@ class ReoLinkCamAdapter extends adapter_core_1.Adapter {
     mqttBatteryQueryInterval = undefined;
     mqttControlBusy = false;
     onvifHelper = null;
+    onvifConnected = false;
+    onvifConnecting = false;
+    onvifStopping = false;
+    onvifUnavailableLogged = false;
+    onvifRetryAttempt = 0;
+    onvifRetryTimer = undefined;
+    onvifRetryDelays = [30, 60, 120, 300];
+    eventStateResyncIntervalMs = 5 * 60 * 1000;
+    onvifEventKinds = new Set();
+    supportedAiEventKinds = new Set();
+    lastMotionPoll = 0;
+    lastAiStatePoll = 0;
     visitorClearTimer = undefined;
     constructor(options) {
         super({
@@ -280,27 +292,28 @@ class ReoLinkCamAdapter extends adapter_core_1.Adapter {
             this.subscribeStates('doorbell.autoReplyFileId');
             this.subscribeStates('doorbell.autoReplyTimeout');
             this.log.debug('doorbell states subscribed');
-            // The button press ("visitor") is delivered via ONVIF events, not the
-            // HTTP polling API, so start an ONVIF PullPoint listener.
-            await this.startDoorbellOnvif();
         }
+        // ONVIF is optional and detected automatically. HTTP polling remains active
+        // while the initial probe runs and whenever the event channel is unavailable.
+        void this.connectOnvifEvents();
     }
-    /**
-     * Start the ONVIF event listener used to detect the doorbell button press.
-     * Reolink doorbells report the press as an ONVIF "visitor" event; this is the
-     * only reliable way to detect it (GetAiState has no visitor field).
-     */
-    async startDoorbellOnvif() {
-        // Derive a bare host from the configured camera IP (strip any protocol)
+    /** Try to establish the optional ONVIF event channel. */
+    async connectOnvifEvents() {
+        if (this.onvifStopping || this.onvifConnecting || this.onvifConnected) {
+            return;
+        }
+        this.onvifConnecting = true;
         const host = this.config.cameraIp.replace(/^https?:\/\//, '').replace(/\/.*$/, '');
         const port = Number(this.config.onvifPort) || 8000;
-        this.onvifHelper = new onvif_helper_1.OnvifHelper({
+        const helper = new onvif_helper_1.OnvifHelper({
             host,
             port,
             username: this.config.cameraUser,
             password: this.config.cameraPassword,
-        }, (active) => {
-            void this.handleVisitorEvent(active);
+        }, event => {
+            void this.handleOnvifEvent(event).catch(error => {
+                this.log.warn(`[ONVIF] Could not apply event ${event.topic}: ${error}`);
+            });
         }, (level, message) => {
             switch (level) {
                 case 'error':
@@ -315,16 +328,117 @@ class ReoLinkCamAdapter extends adapter_core_1.Adapter {
                 default:
                     this.log.info(`[ONVIF] ${message}`);
             }
-        });
+        }, error => this.handleOnvifError(error));
+        this.onvifHelper = helper;
         try {
-            await this.onvifHelper.connect();
-            this.log.info(`Doorbell ONVIF listener started (${host}:${port})`);
+            await helper.connect();
+            if (this.onvifStopping) {
+                await helper.disconnect();
+                return;
+            }
+            this.onvifConnected = true;
+            this.onvifRetryAttempt = 0;
+            this.onvifUnavailableLogged = false;
+            this.log.info(`ONVIF events enabled automatically (${host}:${port})`);
         }
         catch (error) {
-            this.log.error(`Could not start ONVIF listener for doorbell (${host}:${port}): ${error instanceof Error ? error.message : error}`);
-            this.log.error('Check that ONVIF is enabled on the camera and the ONVIF port is correct (Reolink default: 8000).');
-            this.onvifHelper = null;
+            if (this.onvifHelper === helper) {
+                this.onvifHelper = null;
+            }
+            this.onvifConnected = false;
+            if (this.onvifStopping) {
+                return;
+            }
+            if (!this.onvifUnavailableLogged) {
+                this.onvifUnavailableLogged = true;
+                this.log.info(`ONVIF events are not available (${host}:${port}); using API polling and retrying automatically`);
+            }
+            this.log.debug(`[ONVIF] Connection attempt failed: ${error instanceof Error ? error.message : error}`);
+            this.scheduleOnvifRetry();
         }
+        finally {
+            this.onvifConnecting = false;
+        }
+    }
+    /** Restore normal polling and replace a failed PullPoint connection. */
+    handleOnvifError(error) {
+        const wasConnected = this.onvifConnected;
+        this.onvifConnected = false;
+        this.onvifEventKinds.clear();
+        if (wasConnected) {
+            this.log.warn(`[ONVIF] Event channel interrupted; using API polling until recovery: ${error.message}`);
+        }
+        this.scheduleOnvifRetry();
+    }
+    scheduleOnvifRetry() {
+        if (this.onvifStopping || this.onvifRetryTimer) {
+            return;
+        }
+        const index = Math.min(this.onvifRetryAttempt, this.onvifRetryDelays.length - 1);
+        const delaySeconds = this.onvifRetryDelays[index];
+        this.onvifRetryAttempt++;
+        this.onvifRetryTimer = this.setTimeout(() => {
+            this.onvifRetryTimer = undefined;
+            void this.restartOnvifEvents();
+        }, delaySeconds * 1000);
+    }
+    async restartOnvifEvents() {
+        const previousHelper = this.onvifHelper;
+        this.onvifHelper = null;
+        this.onvifConnected = false;
+        this.onvifEventKinds.clear();
+        if (previousHelper) {
+            await previousHelper.disconnect();
+        }
+        await this.connectOnvifEvents();
+    }
+    /** Map known ONVIF topics to existing states. Unknown topics are ignored. */
+    async handleOnvifEvent(event) {
+        // Ambiguous sources must retain API polling, including on channel zero.
+        if (this.onvifStopping ||
+            event.kind === 'unknown' ||
+            event.state === undefined ||
+            event.channel === undefined ||
+            event.channel !== Number(this.config.cameraChannel)) {
+            return;
+        }
+        if (this.onvifRetryTimer) {
+            this.clearTimeout(this.onvifRetryTimer);
+            this.onvifRetryTimer = undefined;
+        }
+        if (!this.onvifConnected) {
+            this.onvifConnected = true;
+            this.onvifRetryAttempt = 0;
+            this.onvifUnavailableLogged = false;
+            this.log.info('ONVIF event channel recovered');
+        }
+        switch (event.kind) {
+            case 'motion':
+                await this.setStateAsync('sensor.motion', { val: event.state, ack: true });
+                break;
+            case 'people':
+                await this.setStateAsync('sensor.people.state', { val: event.state, ack: true });
+                break;
+            case 'vehicle':
+                await this.setStateAsync('sensor.vehicle.state', { val: event.state, ack: true });
+                break;
+            case 'dogCat':
+                await this.setStateAsync('sensor.dog_cat.state', { val: event.state, ack: true });
+                break;
+            case 'face':
+                await this.setStateAsync('sensor.face.state', { val: event.state, ack: true });
+                break;
+            case 'visitor':
+                if (this.config.isDoorbell) {
+                    await this.handleVisitorEvent(event.state);
+                }
+                else {
+                    return;
+                }
+                break;
+        }
+        // Only a successfully applied state proves that this event kind is covered.
+        this.onvifEventKinds.add(event.kind);
     }
     /**
      * Handle a doorbell "visitor" (button press) ONVIF event.
@@ -408,6 +522,7 @@ class ReoLinkCamAdapter extends adapter_core_1.Adapter {
                             val: !!AiValues.value.dog_cat.support,
                             ack: true,
                         });
+                        this.updateAiEventSupport('dogCat', !!AiValues.value.dog_cat.support);
                         this.log.debug(`dog_cat_state detection:${AiValues.value.dog_cat.alarm_state}`);
                     }
                     catch (error) {
@@ -423,6 +538,7 @@ class ReoLinkCamAdapter extends adapter_core_1.Adapter {
                             val: !!AiValues.value.face.support,
                             ack: true,
                         });
+                        this.updateAiEventSupport('face', !!AiValues.value.face.support);
                         this.log.debug(`face_state detection:${AiValues.value.face.alarm_state}`);
                     }
                     catch (error) {
@@ -438,6 +554,7 @@ class ReoLinkCamAdapter extends adapter_core_1.Adapter {
                             val: !!AiValues.value.people.support,
                             ack: true,
                         });
+                        this.updateAiEventSupport('people', !!AiValues.value.people.support);
                         this.log.debug(`people_state detection:${AiValues.value.people.alarm_state}`);
                     }
                     catch (error) {
@@ -453,6 +570,7 @@ class ReoLinkCamAdapter extends adapter_core_1.Adapter {
                             val: !!AiValues.value.vehicle.support,
                             ack: true,
                         });
+                        this.updateAiEventSupport('vehicle', !!AiValues.value.vehicle.support);
                         this.log.debug(`vehicle_state detection:${AiValues.value.vehicle.alarm_state}`);
                     }
                     catch (error) {
@@ -493,6 +611,14 @@ class ReoLinkCamAdapter extends adapter_core_1.Adapter {
                     ack: true,
                 });
             }
+        }
+    }
+    updateAiEventSupport(kind, supported) {
+        if (supported) {
+            this.supportedAiEventKinds.add(kind);
+        }
+        else {
+            this.supportedAiEventKinds.delete(kind);
         }
     }
     async getAiCfg() {
@@ -1329,8 +1455,23 @@ class ReoLinkCamAdapter extends adapter_core_1.Adapter {
     }
     async refreshState(source) {
         this.log.debug(`refreshState': started from "${source}"`);
-        await this.getMdState();
-        await this.getAiState();
+        // Only slow a polling group when ONVIF is healthy and actually provides
+        // all event types needed by that group on this camera.
+        const now = Date.now();
+        const motionCoveredByEvents = this.onvifConnected && this.onvifEventKinds.has('motion');
+        if (!motionCoveredByEvents || now - this.lastMotionPoll >= this.eventStateResyncIntervalMs) {
+            await this.getMdState();
+            this.lastMotionPoll = Date.now();
+        }
+        const aiCoveredByEvents = this.onvifConnected &&
+            this.supportedAiEventKinds.size > 0 &&
+            [...this.supportedAiEventKinds].every(kind => this.onvifEventKinds.has(kind));
+        if (!aiCoveredByEvents || now - this.lastAiStatePoll >= this.eventStateResyncIntervalMs) {
+            await this.getAiState();
+            this.lastAiStatePoll = Date.now();
+        }
+        // These values have no confirmed ONVIF event and retain their normal
+        // polling cadence. In particular, this keeps floodlight state current.
         await this.getAiCfg();
         await this.getWhiteLed();
         await this.getMailNotification();
@@ -1600,6 +1741,8 @@ class ReoLinkCamAdapter extends adapter_core_1.Adapter {
      */
     onUnload(callback) {
         try {
+            this.onvifStopping = true;
+            this.onvifConnected = false;
             // Clear all timers first
             if (this.refreshStateTimeout) {
                 this.clearTimeout(this.refreshStateTimeout);
@@ -1615,6 +1758,10 @@ class ReoLinkCamAdapter extends adapter_core_1.Adapter {
             }
             if (this.visitorClearTimer) {
                 this.clearTimeout(this.visitorClearTimer);
+            }
+            if (this.onvifRetryTimer) {
+                this.clearTimeout(this.onvifRetryTimer);
+                this.onvifRetryTimer = undefined;
             }
             // Stop MQTT client + neolink processes + ONVIF listener
             const promises = [];
