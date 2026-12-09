@@ -12,6 +12,7 @@
     "IP Address": "Dirección IP",
     "Kamera": "Cámara",
     "ONVIF Port": "ONVIF Port",
+    "ONVIF is detected and used automatically (Reolink default port: 8000)": "ONVIF se detecta y utiliza automáticamente (puerto predeterminado de Reolink: 8000)",
     "Password": "Contraseña",
     "Polling interval": "Intervalo de sondeo",
     "Port for ONVIF doorbell ring events (Reolink default: 8000)": "Port for ONVIF doorbell ring events (Reolink default: 8000)",
