@@ -260,8 +260,8 @@ Reolink Video Doorbell PoE (D340P)
 -->
 ### **WORK IN PROGRESS**
 * (Gaspode69) Keep white LED states in sync during API refresh
-* Automatically use ONVIF events for motion and AI states with API polling fallback and resync
-* Retry ONVIF discovery at runtime so enabling it on a running camera is detected automatically
+* (Gaspode69) Automatically use ONVIF events for motion and AI states with API polling fallback and resync
+* (Gaspode69) Retry ONVIF discovery at runtime so enabling it on a running camera is detected automatically
 
 ### 1.4.3 (2026-10-27)
 * (@GermanBluefox) Doorbell support: ring detection via ONVIF events (`sensor.visitor.state`), quick reply and auto reply (enable via "Doorbell camera" in config; requires ONVIF enabled on the camera)
