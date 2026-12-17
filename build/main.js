@@ -784,6 +784,11 @@ class ReoLinkCamAdapter extends adapter_core_1.Adapter {
             }
         }
     }
+    /**
+     * Read the data of the disc
+     *
+     * @returns true if the data was read
+     */
     async getDriveInfo() {
         if (this.reolinkApiClient) {
             try {
@@ -829,6 +834,7 @@ class ReoLinkCamAdapter extends adapter_core_1.Adapter {
                         await this.setState('disc.free', { val: 0, ack: true });
                         await this.setState('disc.mounted', { val: false, ack: true });
                     }
+                    return true;
                 }
             }
             catch (error) {
@@ -841,6 +847,7 @@ class ReoLinkCamAdapter extends adapter_core_1.Adapter {
                 }
             }
         }
+        return false;
     }
     async getLocalLink() {
         if (this.reolinkApiClient) {
@@ -912,6 +919,13 @@ class ReoLinkCamAdapter extends adapter_core_1.Adapter {
         }
         return null;
     }
+    /**
+     * Send a command to the camera.
+     *
+     * @param cmdObject the command
+     * @param cmdName name of the command
+     * @returns true if the camera carried the command out, false if it answered with an error or could not be reached
+     */
     async sendCmd(cmdObject, cmdName) {
         this.log.debug(`sendCmd: ${cmdName}`);
         this.log.debug(`sendCmdObj: ${JSON.stringify(cmdObject)}`);
@@ -933,13 +947,16 @@ class ReoLinkCamAdapter extends adapter_core_1.Adapter {
                         default:
                             this.log.error(`sendCmd ${cmdName}: not defined`);
                     }
+                    return false;
                 }
+                return true;
             }
         }
         catch (error) {
             this.log.error(`send cmd: ${error}`);
             this.log.error(`sendCmd ${cmdName}connection error`);
         }
+        return false;
     }
     async ptzCtrl(ptzPreset) {
         const ptzPresetCmd = [
@@ -954,7 +971,7 @@ class ReoLinkCamAdapter extends adapter_core_1.Adapter {
                 },
             },
         ];
-        await this.sendCmd(ptzPresetCmd, 'PtzCtrl');
+        return this.sendCmd(ptzPresetCmd, 'PtzCtrl');
     }
     async ptzCtrl2(ptzPatrolPos) {
         if (ptzPatrolPos === 0) {
@@ -967,21 +984,19 @@ class ReoLinkCamAdapter extends adapter_core_1.Adapter {
                     },
                 },
             ];
-            await this.sendCmd(ptzPresetCmd, 'PtzCtrl');
+            return this.sendCmd(ptzPresetCmd, 'PtzCtrl');
         }
-        else {
-            const ptzPresetCmd = [
-                {
-                    cmd: 'PtzCtrl',
-                    param: {
-                        channel: Number(this.config.cameraChannel),
-                        op: 'StartPatrol',
-                        id: ptzPatrolPos,
-                    },
+        const ptzPresetCmd = [
+            {
+                cmd: 'PtzCtrl',
+                param: {
+                    channel: Number(this.config.cameraChannel),
+                    op: 'StartPatrol',
+                    id: ptzPatrolPos,
                 },
-            ];
-            await this.sendCmd(ptzPresetCmd, 'PtzCtrl');
-        }
+            },
+        ];
+        return this.sendCmd(ptzPresetCmd, 'PtzCtrl');
     }
     async setPush(state) {
         const pushOnCmd = [
@@ -994,7 +1009,7 @@ class ReoLinkCamAdapter extends adapter_core_1.Adapter {
                 },
             },
         ];
-        await this.sendCmd(pushOnCmd, 'SetPush');
+        return this.sendCmd(pushOnCmd, 'SetPush');
     }
     async setFtp(ftpOn) {
         const ftpOnCmd = [
@@ -1007,11 +1022,11 @@ class ReoLinkCamAdapter extends adapter_core_1.Adapter {
                 },
             },
         ];
-        await this.sendCmd(ftpOnCmd, 'SetFtp');
+        return this.sendCmd(ftpOnCmd, 'SetFtp');
     }
     async setAutoFocus(autoFocusStr) {
         if (autoFocusStr === 'Error or not supported') {
-            return;
+            return false;
         }
         const autoFocusVal = parseInt(autoFocusStr, 10);
         if (autoFocusVal === 0 || autoFocusVal === 1) {
@@ -1027,12 +1042,11 @@ class ReoLinkCamAdapter extends adapter_core_1.Adapter {
                     },
                 },
             ];
-            await this.sendCmd(autoFocusCmd, 'SetAutoFocus');
+            return this.sendCmd(autoFocusCmd, 'SetAutoFocus');
         }
-        else {
-            this.log.error('Auto focus: Value not supported!');
-            await this.getAutoFocus();
-        }
+        this.log.error('Auto focus: Value not supported!');
+        await this.getAutoFocus();
+        return false;
     }
     async getAutoFocus() {
         if (this.reolinkApiClient) {
@@ -1160,7 +1174,7 @@ class ReoLinkCamAdapter extends adapter_core_1.Adapter {
                 },
             },
         ];
-        await this.sendCmd(startZoomCmd, 'StartZoomFocus');
+        return this.sendCmd(startZoomCmd, 'StartZoomFocus');
     }
     async setPtzCheck() {
         const ptzCheckCmd = [
@@ -1172,13 +1186,13 @@ class ReoLinkCamAdapter extends adapter_core_1.Adapter {
                 },
             },
         ];
-        await this.sendCmd(ptzCheckCmd, 'PtzCheck');
+        return this.sendCmd(ptzCheckCmd, 'PtzCheck');
     }
     async setScheduledRecording(state) {
         if (state !== true && state !== false) {
             this.log.error('Set scheduled recording: Value not supported!');
             await this.getRecording();
-            return;
+            return false;
         }
         const scheduledRecordingCmd = [
             {
@@ -1193,7 +1207,7 @@ class ReoLinkCamAdapter extends adapter_core_1.Adapter {
                 },
             },
         ];
-        await this.sendCmd(scheduledRecordingCmd, 'SetRecV20');
+        return this.sendCmd(scheduledRecordingCmd, 'SetRecV20');
     }
     async getRecording() {
         if (!this.reolinkApiClient) {
@@ -1273,11 +1287,11 @@ class ReoLinkCamAdapter extends adapter_core_1.Adapter {
                 },
             },
         ];
-        await this.sendCmd(audioAlarmPlayCmd, 'AudioAlarmPlay');
+        return this.sendCmd(audioAlarmPlayCmd, 'AudioAlarmPlay');
     }
     async setIrLights(irValue) {
         if (irValue === 'Error or not supported') {
-            return;
+            return false;
         }
         if (irValue === 'Auto' || irValue === 'Off' || irValue === 'On') {
             const irCmd = [
@@ -1293,12 +1307,11 @@ class ReoLinkCamAdapter extends adapter_core_1.Adapter {
                 },
             ];
             this.log.debug(JSON.stringify(irCmd));
-            await this.sendCmd(irCmd, 'SetIrLights');
+            return this.sendCmd(irCmd, 'SetIrLights');
         }
-        else {
-            this.log.error('Set ir lights: Value not supported!');
-            await this.getIrLights();
-        }
+        this.log.error('Set ir lights: Value not supported!');
+        await this.getIrLights();
+        return false;
     }
     async getIrLights() {
         if (this.reolinkApiClient) {
@@ -1351,7 +1364,7 @@ class ReoLinkCamAdapter extends adapter_core_1.Adapter {
                 },
             },
         ];
-        await this.sendCmd(switchWhiteLedCmd, 'SetWhiteLed');
+        return this.sendCmd(switchWhiteLedCmd, 'SetWhiteLed');
     }
     async setWhiteLed(bright) {
         const setBrightnessCmd = [
@@ -1365,7 +1378,7 @@ class ReoLinkCamAdapter extends adapter_core_1.Adapter {
                 },
             },
         ];
-        await this.sendCmd(setBrightnessCmd, 'SetWhiteLed');
+        return this.sendCmd(setBrightnessCmd, 'SetWhiteLed');
     }
     async setWhiteLedMode(mode) {
         // mode 0 = off        -> Manual switching. See https://github.com/aendue/ioBroker.reolink/issues/25 @johndoetheanimal for possible restrictions
@@ -1374,7 +1387,7 @@ class ReoLinkCamAdapter extends adapter_core_1.Adapter {
         // mode 3 = Timer mode -> Optional: [ { "cmd":"SetWhiteLed", "action":0, "param":{ "WhiteLed":{ "LightingSchedule":{ "EndHour":23, "EndMin":50, "StartHour":23, "StartMin":29 }, "mode":3, "channel":0 } } } ]
         if (mode !== 0 && mode !== 1 && mode !== 2 && mode !== 3) {
             this.log.error(`White Led mode ${mode} not supported!`);
-            return;
+            return false;
         }
         const setModeCmd = [
             {
@@ -1387,7 +1400,7 @@ class ReoLinkCamAdapter extends adapter_core_1.Adapter {
                 },
             },
         ];
-        await this.sendCmd(setModeCmd, 'SetWhiteLed');
+        return this.sendCmd(setModeCmd, 'SetWhiteLed');
     }
     async getWhiteLed() {
         if (this.reolinkApiClient) {
@@ -1454,8 +1467,9 @@ class ReoLinkCamAdapter extends adapter_core_1.Adapter {
                 },
             },
         ];
-        await this.sendCmd(setPtzGuardCmd, 'setPtzGuard');
+        const done = await this.sendCmd(setPtzGuardCmd, 'setPtzGuard');
         await this.getPtzGuardInfo();
+        return done;
     }
     async setPtzGuardTimeout(timeout) {
         const setPtzGuardCmd = [
@@ -1472,8 +1486,9 @@ class ReoLinkCamAdapter extends adapter_core_1.Adapter {
                 },
             },
         ];
-        await this.sendCmd(setPtzGuardCmd, 'SetPtzGuardTimeout');
+        const done = await this.sendCmd(setPtzGuardCmd, 'SetPtzGuardTimeout');
         await this.getPtzGuardInfo();
+        return done;
     }
     async refreshState(source) {
         this.log.debug(`refreshState': started from "${source}"`);
@@ -1599,11 +1614,10 @@ class ReoLinkCamAdapter extends adapter_core_1.Adapter {
                 },
             ];
             // this.log.debug(JSON.stringify(mailCmd));
-            await this.sendCmd(mailCmd, 'SetEmailV20');
+            return this.sendCmd(mailCmd, 'SetEmailV20');
         }
-        else {
-            this.log.error('Set mail notification: Cannot find RAW.Email!');
-        }
+        this.log.error('Set mail notification: Cannot find RAW.Email!');
+        return false;
     }
     async rebootCam() {
         if (this.reolinkApiClient) {
@@ -1754,7 +1768,7 @@ class ReoLinkCamAdapter extends adapter_core_1.Adapter {
                 },
             },
         ];
-        await this.sendCmd(command, 'QuickReplyPlay');
+        return this.sendCmd(command, 'QuickReplyPlay');
     }
     /**
      * Is called when adapter shuts down - callback has to be called under any circumstances!
@@ -1859,7 +1873,14 @@ class ReoLinkCamAdapter extends adapter_core_1.Adapter {
                     return;
                 }
                 if (id.endsWith('ptz.preset')) {
-                    await this.handleBatteryCamPtzPreset(state.val);
+                    if (await this.handleBatteryCamPtzPreset(state.val)) {
+                        await this.setStateAsync('ptz.preset', state.val, true);
+                    }
+                    return;
+                }
+                if (id.endsWith('ptz.speed')) {
+                    // Only stored: it is used by the next movement
+                    await this.setStateAsync('ptz.speed', state.val, true);
                     return;
                 }
                 if (id.endsWith('ptz.up') ||
@@ -1879,67 +1900,92 @@ class ReoLinkCamAdapter extends adapter_core_1.Adapter {
                     await this.setAiCfg(state.val);
                     return;
                 }
+                // `done`: the camera carried the command out, `val` is then confirmed with ack=true.
+                // A command that failed keeps ack=false.
+                let done = false;
+                let val = state.val;
                 if (propName == 'ir') {
-                    await this.setIrLights(state.val);
+                    done = await this.setIrLights(state.val);
                 }
                 else if (propName === 'ptzPreset') {
-                    await this.ptzCtrl(state.val);
+                    done = await this.ptzCtrl(state.val);
                 }
                 else if (propName === 'ptzPatrol') {
-                    await this.ptzCtrl2(state.val);
+                    // false stops the patrol, as 0 does
+                    done = await this.ptzCtrl2(state.val === false ? 0 : state.val);
                 }
                 else if (propName === 'autoFocus') {
-                    await this.setAutoFocus(state.val);
+                    val = String(parseInt(state.val, 10));
+                    done = await this.setAutoFocus(state.val);
                 }
                 else if (propName === 'setZoomFocus') {
-                    await this.startZoomFocus(parseInt(state.val, 10));
+                    val = parseInt(state.val, 10);
+                    done = await this.startZoomFocus(val);
                 }
                 else if (propName === 'push') {
-                    await this.setPush(!!state.val);
+                    val = !!state.val;
+                    done = await this.setPush(val);
                 }
                 else if (propName === 'ftp') {
-                    await this.setFtp(state.val === true || state.val === 'true' || state.val === 1 || state.val === '1');
+                    val = state.val === true || state.val === 'true' || state.val === 1 || state.val === '1';
+                    done = await this.setFtp(val);
                 }
                 else if (propName === 'scheduledRecording') {
-                    await this.setScheduledRecording(state.val === true || state.val === 'true' || state.val === 1 || state.val === '1');
+                    val = state.val === true || state.val === 'true' || state.val === 1 || state.val === '1';
+                    done = await this.setScheduledRecording(val);
                 }
                 else if (propName === 'playAlarm') {
-                    const alarmCount = state.val;
-                    if (alarmCount > 0) {
-                        await this.audioAlarmPlay(alarmCount);
-                    }
+                    const alarmCount = Number(state.val);
+                    val = alarmCount;
+                    // 0 plays nothing: it is confirmed without a command
+                    done = alarmCount > 0 ? await this.audioAlarmPlay(alarmCount) : alarmCount === 0;
                 }
                 else if (propName === 'switchLed') {
-                    await this.switchWhiteLed(state.val === true || state.val === 'true' || state.val === 1 || state.val === '1');
+                    val = state.val === true || state.val === 'true' || state.val === 1 || state.val === '1';
+                    done = await this.switchWhiteLed(val);
                 }
                 else if (propName === 'ledBrightness') {
-                    await this.setWhiteLed(parseInt(state.val, 10));
+                    val = parseInt(state.val, 10);
+                    done = await this.setWhiteLed(val);
                 }
                 else if (propName === 'ledMode') {
-                    await this.setWhiteLedMode(parseInt(state.val, 10));
+                    val = parseInt(state.val, 10);
+                    done = await this.setWhiteLedMode(val);
                 }
                 else if (propName === 'getDiscData') {
-                    await this.getDriveInfo();
+                    // a trigger: reset it when done, like query.battery
+                    val = false;
+                    done = await this.getDriveInfo();
                 }
                 else if (propName === 'ptzEnableGuard') {
-                    await this.setPtzGuard(state.val === true || state.val === 'true' || state.val === 1 || state.val === '1');
+                    val = state.val === true || state.val === 'true' || state.val === 1 || state.val === '1';
+                    done = await this.setPtzGuard(val);
                 }
                 else if (propName === 'ptzCheck') {
-                    await this.setPtzCheck();
+                    // a trigger: reset it when done, like query.battery
+                    val = false;
+                    done = await this.setPtzCheck();
                 }
                 else if (propName === 'ptzGuardTimeout') {
-                    await this.setPtzGuardTimeout(parseInt(state.val, 10));
+                    val = parseInt(state.val, 10);
+                    done = await this.setPtzGuardTimeout(val);
                 }
                 else if (propName === 'EmailNotification') {
-                    await this.setMailNotification(Boolean(state.val));
+                    val = Boolean(state.val);
+                    done = await this.setMailNotification(val);
                 }
                 else if (propName === 'quickReplyPlay') {
-                    await this.quickReplyPlay(parseInt(state.val, 10));
+                    val = parseInt(state.val, 10);
+                    done = await this.quickReplyPlay(val);
                 }
                 else if (propName === 'autoReplyEnabled' ||
                     propName === 'autoReplyFileId' ||
                     propName === 'autoReplyTimeout') {
+                    // confirmed by reading the auto reply back from the camera
                     await this.setAutoReply();
+                }
+                if (done) {
+                    await this.setState(id, val, true);
                 }
                 if (propName === 'reboot') {
                     await this.rebootCam();
@@ -2075,6 +2121,7 @@ class ReoLinkCamAdapter extends adapter_core_1.Adapter {
             this.subscribeStates('ptz.down');
             this.subscribeStates('ptz.left');
             this.subscribeStates('ptz.right');
+            this.subscribeStates('ptz.speed');
             this.subscribeStates('query.battery');
             this.log.info('Battery camera ready!');
             // Query initial PIR status via CLI (needs time for RTSP to connect)
@@ -3813,14 +3860,16 @@ class ReoLinkCamAdapter extends adapter_core_1.Adapter {
     async handleBatteryCamPtzPreset(presetId) {
         if (!this.neolinkManager) {
             this.log.error('PTZ preset failed: neolink not initialized');
-            return;
+            return false;
         }
         try {
             this.log.debug(`PTZ: moving to preset ${presetId}`);
             await this.neolinkManager.ptzPreset(presetId);
+            return true;
         }
         catch (error) {
             this.log.error(`PTZ preset failed: ${error instanceof Error ? error.message : error}`);
+            return false;
         }
     }
     /**
