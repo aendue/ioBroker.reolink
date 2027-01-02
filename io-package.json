@@ -4,17 +4,17 @@
     "version": "1.4.3",
     "news": {
       "1.4.3": {
-        "en": "Doorbell support: ring detection via ONVIF events (`sensor.visitor.state`), quick reply and auto reply (enable via \"Doorbell camera\" in config; requires ONVIF enabled on the camera)\nAdapter requires node.js >= 22 now",
-        "de": "Türklingelunterstützung: Klingelerkennung über ONVIF (`sensor.visitor.state`), Quick Reply und Autoreply (aktiviert über „Türklingel-Kamera“ in der Konfiguration; ONVIF muss aktiviert sein)\nAdapter benötigt jetzt node.js >= 22",
-        "ru": "Поддержка дверных звонков: распознавание звонков с помощью событий ONVIF (`sensor.visitor.state`), быстрый ответ и автоматический ответ (включается с помощью «камеры дверного звонка» в конфигурации; требуется, чтобы на камере был включен ONVIF)\nТеперь для адаптера требуется файл node.js >= 22",
-        "pt": "Suporte de campainha: detecção de toque via eventos ONVIF (`sensor.visitor.state`), resposta rápida e automática (ativa via “Câmera de campainha” na configuração; requer ONVIF na câmera)\nO adaptador exige node.js >= 2",
-        "nl": "Deurbelondersteuning: beldetectie via ONVIF-gebeurtenissen (`sensor.visitor.state`), snel antwoord en automatisch antwoord (inschakelen via „Doorbell camera” in de configuratie; ONVIF moet ingeschakeld zijn op de camera)\nVoor de adapter is nu node.js >= 22 nodig",
-        "fr": "Support de sonnette : détection des sonneries via les événements ONVIF (« sensor.visitor.state »), réponse rapide et réponse automatique (activées via « Doorbell camera » dans la configuration ; ONVIF doit être activé sur la caméra)\nAdapter nécessite node.js >= 22",
-        "it": "Supporto campanello: squillo tramite eventi ONVIF (`sensor.visitor.state`), risposta rapida e automatica (abilita tramite «videocamera»; richiede ONVIF abilitato)\nAdapter richiede node.js =2 ora",
-        "es": "Soporte de timbre: detección de timbre mediante eventos ONVIF (`sensor.visitor.state`), respuesta rápida y automática (activar mediante «cámara de timbre» en la configuración; requiere ONVIF activado en la cámara)\nEl adaptador necesita node.js >= 22 ahora",
-        "pl": "Obsługa dzwonka do drzwi: wykrywanie dzwonka za pomocą zdarzeń ONVIF (`sensor.visitor.state`), szybka odpowiedź i automatyczna odpowiedź (włączenie za pomocą „Doorbell camera” w konfiguracji; wymaga włączenia ONVIF w kamerze)\nAdapter wymaga teraz node.js >= 22",
-        "uk": "Підтримка дверного дзвінка: виявлення дзвінка за допомогою подій ONVIF (`sensor.visitor.state`), швидка відповідь та автоматична відповідь (увімкнути через «камеру дверного дзвінка» у конфігурації; вимагає включення ONVIF на камері)\nАдаптер вимагає node.js >= 22 зараз",
-        "zh-cn": "门铃支持：通过 ONVIF 事件（`sensor.visitor.state`）进行铃声检测、快速回复和自动回复（通过配置中的 “门铃摄像头” 启用；需要在摄像机上启用 ONVIF）\n适配器现在需要 node.js >= 22"
+        "en": "Doorbell support: ring detection via ONVIF events (`sensor.visitor.state`), quick reply and auto reply (enable via \"Doorbell camera\" in the adapter settings; requires ONVIF enabled on the camera)\nAdapter requires Node.js >= 22 now",
+        "de": "Türklingel-Unterstützung: Klingelerkennung über ONVIF-Ereignisse (`sensor.visitor.state`), Schnellantwort und automatische Antwort (Aktivierung über „Türklingel-Kamera“ in den Adapter-Einstellungen; ONVIF muss an der Kamera aktiviert sein)\nDer Adapter benötigt jetzt Node.js >= 22",
+        "ru": "Поддержка видеозвонков: обнаружение звонка через события ONVIF (`sensor.visitor.state`), быстрый ответ и автоответ (включается параметром «Видеозвонок» в настройках адаптера; на камере должен быть включен ONVIF)\nТеперь адаптеру требуется Node.js >= 22",
+        "pt": "Suporte a campainhas: detecção de toque via eventos ONVIF (`sensor.visitor.state`), resposta rápida e resposta automática (ativar em \"Campainha com câmera\" nas configurações do adaptador; requer ONVIF ativado na câmera)\nO adaptador agora requer Node.js >= 22",
+        "nl": "Ondersteuning voor deurbellen: beldetectie via ONVIF-gebeurtenissen (`sensor.visitor.state`), snel antwoord en automatisch antwoord (inschakelen via \"Deurbelcamera\" in de adapterinstellingen; ONVIF moet op de camera ingeschakeld zijn)\nDe adapter vereist nu Node.js >= 22",
+        "fr": "Prise en charge des sonnettes : détection de sonnerie via les événements ONVIF (`sensor.visitor.state`), réponse rapide et réponse automatique (à activer avec « Caméra de sonnette » dans les paramètres de l'adaptateur ; ONVIF doit être activé sur la caméra)\nL'adaptateur nécessite désormais Node.js >= 22",
+        "it": "Supporto campanelli: rilevamento dello squillo tramite eventi ONVIF (`sensor.visitor.state`), risposta rapida e risposta automatica (da attivare con «Campanello con telecamera» nelle impostazioni dell'adattatore; richiede ONVIF attivo sulla telecamera)\nL'adattatore ora richiede Node.js >= 22",
+        "es": "Soporte para timbres: detección de timbre mediante eventos ONVIF (`sensor.visitor.state`), respuesta rápida y respuesta automática (activar con «Timbre con cámara» en la configuración del adaptador; requiere ONVIF activado en la cámara)\nEl adaptador ahora requiere Node.js >= 22",
+        "pl": "Obsługa dzwonków: wykrywanie dzwonienia przez zdarzenia ONVIF (`sensor.visitor.state`), szybka odpowiedź i automatyczna odpowiedź (włączenie opcją „Dzwonek z kamerą” w ustawieniach adaptera; wymaga włączenia ONVIF w kamerze)\nAdapter wymaga teraz Node.js >= 22",
+        "uk": "Підтримка відеодзвінків: виявлення дзвінка через події ONVIF (`sensor.visitor.state`), швидка відповідь і автовідповідь (вмикається параметром «Відеодзвінок» у налаштуваннях адаптера; на камері має бути ввімкнено ONVIF)\nТепер адаптеру потрібен Node.js >= 22",
+        "zh-cn": "门铃支持：通过 ONVIF 事件（`sensor.visitor.state`）检测按铃，支持快速回复和自动回复（在适配器设置中启用“门铃摄像头”；需要在摄像头上启用 ONVIF）\n适配器现在需要 Node.js >= 22"
       },
       "1.4.2": {
         "en": "fast fix for issue #230",
@@ -96,30 +96,30 @@
       }
     },
     "titleLang": {
-      "en": "reolink",
-      "de": "reolink",
-      "ru": "реолин",
-      "pt": "religação",
-      "nl": "reolink",
-      "fr": "reolink",
-      "it": "reolink",
-      "es": "reolink",
-      "pl": "reolinka",
-      "zh-cn": "重新联系",
-      "uk": "reolink"
+      "en": "Reolink",
+      "de": "Reolink",
+      "ru": "Reolink",
+      "pt": "Reolink",
+      "nl": "Reolink",
+      "fr": "Reolink",
+      "it": "Reolink",
+      "es": "Reolink",
+      "pl": "Reolink",
+      "zh-cn": "Reolink",
+      "uk": "Reolink"
     },
     "desc": {
-      "en": "reolink",
-      "de": "reolink",
-      "ru": "реолин",
-      "pt": "religação",
-      "nl": "reolink",
-      "fr": "reolink",
-      "it": "reolink",
-      "es": "reolink",
-      "pl": "reolinka",
-      "zh-cn": "重新联系",
-      "uk": "reolink"
+      "en": "Reolink cameras and doorbells via HTTP API and ONVIF events, battery cameras via neolink",
+      "de": "Reolink-Kameras und -Türklingeln über HTTP-API und ONVIF-Ereignisse, Akkukameras über neolink",
+      "ru": "Камеры и видеозвонки Reolink через HTTP API и события ONVIF, камеры с батарейным питанием через neolink",
+      "pt": "Câmeras e campainhas Reolink via API HTTP e eventos ONVIF, câmeras a bateria via neolink",
+      "nl": "Reolink-camera's en -deurbellen via HTTP-API en ONVIF-gebeurtenissen, camera's op batterij via neolink",
+      "fr": "Caméras et sonnettes Reolink via l'API HTTP et les événements ONVIF, caméras sur batterie via neolink",
+      "it": "Telecamere e campanelli Reolink tramite API HTTP ed eventi ONVIF, telecamere a batteria tramite neolink",
+      "es": "Cámaras y timbres Reolink mediante la API HTTP y eventos ONVIF, cámaras con batería mediante neolink",
+      "pl": "Kamery i dzwonki Reolink przez HTTP API i zdarzenia ONVIF, kamery na baterie przez neolink",
+      "zh-cn": "通过 HTTP API 和 ONVIF 事件接入 Reolink 摄像头和门铃，通过 neolink 接入电池供电摄像头",
+      "uk": "Камери та відеодзвінки Reolink через HTTP API і події ONVIF, камери з батарейним живленням через neolink"
     },
     "authors": [
       "Andy Grundt <andy.grundt@icloud.com>"

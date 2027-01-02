@@ -13,7 +13,7 @@
 
 ## reolink adapter for ioBroker
 
-Adapter for ioBroker Plattform to get [Reolink camera](https://reolink.com/) information.
+Adapter for the ioBroker platform to get [Reolink camera](https://reolink.com/) information.
 
 In general, all newer Reolink cameras support API commands. They just differ in their supported commands.
 
@@ -36,7 +36,7 @@ If you wish to have any specific API command included...just let me know.
  - Play Audio Alarm
  - Zoom Focus
 
- Functions can be triggert by changing reolink.<Instanze>.settings states.
+ Functions can be triggered by changing the reolink.<instance>.settings states.
 
  ### GET
 
@@ -264,6 +264,7 @@ Reolink Video Doorbell PoE (D340P)
 * (Gaspode69) Retry ONVIF discovery at runtime so enabling it on a running camera is detected automatically
 * (sadam6752-tech) Fix "Cannot read properties of undefined (reading 'state')" in motion polling: query GetMdState via POST and check the answer (#297)
 * (@GermanBluefox) Settings and commands are confirmed with ack once the camera carried them out
+* (@Apollon77) Revised all texts and the translations
 
 ### 1.4.3 (2026-10-27)
 * (@GermanBluefox) Doorbell support: ring detection via ONVIF events (`sensor.visitor.state`), quick reply and auto reply (enable via "Doorbell camera" in config; requires ONVIF enabled on the camera)
